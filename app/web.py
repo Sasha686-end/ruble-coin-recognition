@@ -3,6 +3,7 @@ import argparse
 import base64
 import io
 import json
+import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from threading import Lock
@@ -73,12 +74,15 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", default="127.0.0.1", help="IP-адрес сетевого интерфейса")
     parser.add_argument("--port", type=int, default=7860)
+    parser.add_argument("--open-browser", action="store_true", help="Открыть сайт в браузере")
     args = parser.parse_args()
     torch.set_num_threads(2)
     with ThreadingHTTPServer((args.host,args.port),Handler) as server:
         server.inference_lock = Lock()
         server.predict = phone_predictor(ROOT/"results/course/user_phone/candidate.pt")
         print(f"http://{server.server_address[0]}:{server.server_port}",flush=True)
+        if args.open_browser:
+            webbrowser.open(f"http://127.0.0.1:{server.server_port}")
         server.serve_forever()
 
 

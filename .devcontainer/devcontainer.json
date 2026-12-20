@@ -8,7 +8,7 @@
   "portsAttributes": {
     "7860": {
       "label": "Распознавание монет",
-      "onAutoForward": "notify"
+      "onAutoForward": "openBrowser"
     }
   }
 }
