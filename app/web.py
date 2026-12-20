@@ -10,8 +10,8 @@ from threading import Lock
 from PIL import Image
 from pillow_heif import register_heif_opener
 import torch
-from ml.model import ROOT
-from ml.phone_predict import phone_predictor
+from ml.model import ROOT, prepare
+from ml.inference import predictor
 
 register_heif_opener()
 
@@ -60,7 +60,10 @@ class Handler(BaseHTTPRequestHandler):
                 if img.format not in {"JPEG","PNG","WEBP","HEIF"}:
                     raise ValueError("Поддерживаются JPG, PNG, WebP и HEIC.")
                 with self.server.inference_lock:
-                    scores, crop, found, clear = self.server.predict(img)
+                    scores = self.server.predict(img)
+                crop = prepare(img)
+                found = False
+                clear = scores[0][1] >= 0.65
                 crop.thumbnail((320, 320))
                 preview = io.BytesIO()
                 crop.convert("RGB").save(preview, format="JPEG", quality=88)
@@ -79,7 +82,7 @@ def main():
     torch.set_num_threads(2)
     with ThreadingHTTPServer((args.host,args.port),Handler) as server:
         server.inference_lock = Lock()
-        server.predict = phone_predictor(ROOT/"results/course/user_phone/candidate.pt")
+        server.predict, _ = predictor(ROOT/"results/course/cnn/model.pt")
         print(f"http://{server.server_address[0]}:{server.server_port}",flush=True)
         if args.open_browser:
             webbrowser.open(f"http://127.0.0.1:{server.server_port}")

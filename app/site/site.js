@@ -1,6 +1,6 @@
 const el = id => document.getElementById(id);
 const labels = {1:"1 рубль",2:"2 рубля",5:"5 рублей",10:"10 рублей"};
-let version = 0, objectURL;
+let version = 0;
 async function analyze(file, nominal) {
   const request = ++version;
   const sample = nominal !== undefined;
@@ -23,9 +23,7 @@ async function analyze(file, nominal) {
     const result = await response.json();
     if (request !== version) return;
     if (!response.ok) throw Error(result.error || "Распознавание не удалось.");
-    if (objectURL) URL.revokeObjectURL(objectURL);
-    objectURL = sample ? null : URL.createObjectURL(file);
-    el("preview").src = result.found ? "data:image/jpeg;base64," + result.preview : source || objectURL;
+    el("preview").src = "data:image/jpeg;base64," + result.preview;
     el("preview").classList.toggle("example",sample);
     el("preview").hidden = false;
     el("answer").textContent = (result.clear ? "" : "Возможно, ") + labels[result.scores[0][0]];
@@ -41,7 +39,7 @@ async function analyze(file, nominal) {
       score.textContent = probability.toLocaleString("ru-RU",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1});
       row.append(label,track,score); el("scores").append(row);
     }
-    el("status").textContent = !result.clear ? "Модель сомневается. Попробуйте снять цифру прямо сверху при рассеянном свете." : result.found ? "Монета найдена. На превью показан фрагмент для распознавания." : "";
+    el("status").textContent = !result.clear ? "Модель сомневается. Попробуйте снять цифру прямо сверху при рассеянном свете." : "";
   } catch (error) {
     if (request === version) {
       el("answer").textContent = "—";
