@@ -1,0 +1,7 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Номинал — распознавание монет</title><link rel="stylesheet" href="/style.css"><script defer src="/site.js"></script></head><body>
+<header><div class="wrap nav"><a class="brand" href="/">Номинал<span>₽</span></a><span>Лаборатория компьютерного зрения</span></div></header>
+<main class="wrap"><h1>Распознавание монет</h1><p class="intro">Загрузите фотографию одной российской монеты со стороны цифры.</p>
+<div class="desk"><section class="photo"><div class="stage" id="drop"><img id="preview" alt="Фотография монеты" src="/examples/10.png"></div><div class="toolbar"><div><strong id="filename">Пример · 10 рублей</strong><small>JPG, PNG, WebP или HEIC · до 12 МБ</small></div><button id="choose">Загрузить фото</button><input id="file" type="file" accept="image/png,image/jpeg,image/webp,image/heic,image/heif,.heic,.heif" hidden></div></section>
+<section class="results" aria-labelledby="heading"><span class="model">ResNet-18</span><h2 id="heading">Прогноз модели</h2><output id="answer" aria-live="polite">…</output><div class="divider"></div><h3>Вероятности по номиналам</h3><div id="scores"></div><p id="status" role="status"></p></section></div>
+<section class="examples"><h2>Проверить на примере</h2><div id="examples"></div></section></main>
+<footer class="wrap"><span>Курсовая работа · Основы ИИ и ML</span><span>Эталоны монет · Банк России</span></footer></body></html>

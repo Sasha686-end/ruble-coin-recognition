@@ -1,0 +1,15 @@
+file,class,size,status,compare_with
+images/1_rub/97(05)_1R_R.png,1_rub,207x207,ok,
+images/1_rub/97(09)_1R_R.png,1_rub,207x207,ok,
+images/1_rub/97(16)_1R_R.png,1_rub,207x207,ok,
+images/1_rub/97_1R_R.png,1_rub,207x207,ok,
+images/2_rub/97(06)_2R_R.png,2_rub,207x207,ok,
+images/2_rub/97(09)_2R_R.png,2_rub,207x207,ok,
+images/2_rub/97(16)_2R_R.png,2_rub,230x230,ok,
+images/2_rub/97_2R_R.png,2_rub,229x229,ok,
+images/5_rub/97(08)_5R_R.png,5_rub,264x256,ok,
+images/5_rub/97(09)_5R_R.png,5_rub,256x256,ok,
+images/5_rub/97(16)_5R_R.png,5_rub,264x256,review_similar,images/5_rub/97(08)_5R_R.png
+images/5_rub/97_5R_R.png,5_rub,249x249,ok,
+images/10_rub/97(16)_10R_R.png,10_rub,221x221,ok,
+images/10_rub/97_10R_R_2009.png,10_rub,207x207,ok,

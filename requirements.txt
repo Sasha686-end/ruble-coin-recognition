@@ -1,0 +1,11 @@
+Pillow>=10
+torch==2.15.0
+torchvision==0.29.2
+
+requests
+beautifulsoup4
+
+numpy
+scikit-learn
+opencv-python-headless>=4.8
+pillow-heif>=1.0

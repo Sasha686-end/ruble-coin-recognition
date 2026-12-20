@@ -1,0 +1,5 @@
+rubles,raw,clean,train,val,test,damaged,holder_label,near_duplicate,other_side,unclear,wrong_denomination
+1,253,209,147,31,31,0,23,8,10,3,0
+2,264,198,138,30,30,0,35,7,14,9,1
+5,280,191,133,29,29,0,63,6,20,0,0
+10,266,210,146,32,32,1,2,31,21,0,1

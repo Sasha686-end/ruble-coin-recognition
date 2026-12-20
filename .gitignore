@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+.DS_Store
+
+.lot-cache/
+
+# Локальные наборы фотографий
+/data/
+/raw_anumis/
+/raw_lots/
+/phone_data/*/
+/results/lots_review/*.jpg
+/results/examples_1.jpg
