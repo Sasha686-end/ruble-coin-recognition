@@ -30,13 +30,17 @@ class BanknoteMatcher:
                 self.refs.append((int(row["nominal"]), row["file"], keypoints, descriptors))
 
     def predict(self, image):
+        return self.match(image)[0]
+
+    def match(self, image):
         if min(image.size) < 64 or image.width * image.height > 24000000:
             raise ValueError("Нужен снимок от 64 пикселей по стороне и до 24 Мп.")
         query = gray(image)
         points, descriptors = self.orb.detectAndCompute(query, None)
         if descriptors is None or len(points) < 12:
-            return None
+            return None, {100: 0, 1000: 0, 5000: 0}
         best = None
+        evidence = {100: 0, 1000: 0, 5000: 0}
         for nominal, filename, reference_points, reference_desc in self.refs:
             pairs = self.matcher.knnMatch(reference_desc, descriptors, k=2)
             good = [a for a, b in pairs if a.distance < .72 * b.distance]
@@ -49,9 +53,12 @@ class BanknoteMatcher:
                 continue
             inliers = int(mask.sum())
             # A few incidental matches are common on patterned coin photographs.
-            if inliers < 25 or inliers / len(good) < .35:
+            if inliers / len(good) < .35:
+                continue
+            evidence[nominal] = max(evidence[nominal], inliers)
+            if inliers < 25:
                 continue
             result = (inliers, nominal, filename)
             if best is None or result > best:
                 best = result
-        return best
+        return best, evidence

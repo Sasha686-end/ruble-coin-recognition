@@ -2,11 +2,30 @@ const el = id => document.getElementById(id);
 const labels = {1:"1 рубль",2:"2 рубля",5:"5 рублей",10:"10 рублей",100:"100 рублей",1000:"1000 рублей",5000:"5000 рублей"};
 const samplePath = n => "/examples/" + n + (n >= 100 ? ".jpg" : ".png");
 let version = 0, objectURL;
+function renderScores(container, scores) {
+  container.replaceChildren();
+  for (const [value, probability] of scores) {
+    const row = document.createElement("div");
+    row.className = "row" + (scores[0][0] === value ? " top" : "");
+    const label = document.createElement("span");
+    label.textContent = value + " ₽";
+    const track = document.createElement("div"), bar = document.createElement("div");
+    track.className = "track"; bar.className = "bar";
+    bar.style.width = (probability * 100) + "%";
+    track.append(bar);
+    const score = document.createElement("span");
+    score.textContent = probability.toLocaleString("ru-RU",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1});
+    row.append(label,track,score); container.append(row);
+  }
+}
 async function analyze(file, nominal) {
   const request = ++version;
   const sample = nominal !== undefined;
   el("answer").textContent = "…";
   el("scores").replaceChildren();
+  el("cnn-scores").replaceChildren();
+  el("cnn-section").hidden = true;
+  el("scores-note").textContent = "";
   el("status").textContent = "Распознаём изображение…";
   el("preview").hidden = true;
   el("filename").textContent = sample ? "Пример · " + labels[nominal] : file.name;
@@ -31,29 +50,24 @@ async function analyze(file, nominal) {
       el("preview").classList.remove("example");
       el("preview").hidden = false;
       el("method").textContent = "Сопоставление признаков";
-      el("scores-heading").hidden = true;
+      el("scores-heading").textContent = "Сходство с эталонами купюр";
+      el("scores").classList.add("banknote");
+      renderScores(el("scores"),result.scores);
+      el("scores-note").textContent = "Проценты показывают долю найденных совпадений между тремя номиналами. Это не вероятность CNN и не проверка подлинности.";
       el("answer").textContent = (result.clear ? "" : "Возможно, ") + labels[result.nominal];
-      el("status").textContent = result.clear ? "Купюра сопоставлена с изображением Банка России. Это не проверка подлинности." : "Совпадение слабое. Попробуйте снять купюру целиком и чётко.";
+      el("status").textContent = result.clear ? "Купюра сопоставлена с изображением Банка России." : "Совпадение слабое. Попробуйте снять купюру целиком и чётко.";
       return;
     }
     el("method").textContent = "ResNet-18";
-    el("scores-heading").hidden = false;
+    el("scores-heading").textContent = "Оценки ResNet-18 по монетам";
+    el("scores").classList.remove("banknote");
+    el("cnn-section").hidden = false;
     el("preview").src = result.found ? "data:image/jpeg;base64," + result.preview : source || objectURL;
     el("preview").classList.toggle("example",sample);
     el("preview").hidden = false;
     el("answer").textContent = (result.clear ? "" : "Возможно, ") + labels[result.scores[0][0]];
-    for (const [value, probability] of result.scores) {
-      const row = document.createElement("div");
-      row.className = "row" + (result.scores[0][0] === value ? " top" : "");
-      const label = document.createElement("span");
-      label.textContent = value + " ₽";
-      const track = document.createElement("div"), bar = document.createElement("div");
-      track.className = "track"; bar.className = "bar"; bar.style.width = (probability*100) + "%";
-      track.append(bar);
-      const score = document.createElement("span");
-      score.textContent = probability.toLocaleString("ru-RU",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1});
-      row.append(label,track,score); el("scores").append(row);
-    }
+    renderScores(el("scores"),result.scores);
+    renderScores(el("cnn-scores"),result.cnn_scores);
     el("status").textContent = !result.clear ? "Модель сомневается. Для монеты снимите сторону с цифрой прямо сверху; купюру снимите целиком." : result.found ? "Монета найдена. На превью показан фрагмент для распознавания." : "";
   } catch (error) {
     if (request === version) {

@@ -13,6 +13,7 @@ import torch
 from ml.model import ROOT
 from ml.phone_predict import phone_predictor
 from ml.banknote_predict import BanknoteMatcher, REFS
+from ml.inference import predictor
 
 register_heif_opener()
 
@@ -63,18 +64,22 @@ class Handler(BaseHTTPRequestHandler):
                 if img.format not in {"JPEG","PNG","WEBP","HEIF"}:
                     raise ValueError("Поддерживаются JPG, PNG, WebP и HEIC.")
                 with self.server.inference_lock:
-                    banknote = self.server.banknotes.predict(img)
+                    banknote, evidence = self.server.banknotes.match(img)
                     if banknote is not None:
                         matches, nominal, _ = banknote
+                        total = sum(evidence.values())
                         shown = ImageOps.exif_transpose(img).convert("RGB")
                         shown.thumbnail((640, 640))
                         preview = io.BytesIO()
                         shown.save(preview, format="JPEG", quality=85)
                         self.json(200, {"kind":"banknote", "nominal":nominal,
                                         "matches":matches, "clear":matches >= 40,
+                                        "scores":[[key, value / total] for key, value in
+                                                  sorted(evidence.items(), key=lambda item:-item[1])],
                                         "preview":base64.b64encode(preview.getvalue()).decode("ascii")})
                         return
                     scores, crop, found, clear = self.server.predict(img)
+                    cnn_scores = self.server.cnn_predict(crop if min(crop.size) >= 64 else img)
                 crop.thumbnail((320, 320))
                 preview = io.BytesIO()
                 crop.convert("RGB").save(preview, format="JPEG", quality=88)
@@ -83,7 +88,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.json(200, {"kind":"coin", "found":found, "clear":clear,
                         "preview":base64.b64encode(preview.getvalue()).decode("ascii"),
-                        "scores":[[int(key.split("_")[0]),prob] for key,prob in scores]})
+                        "scores":[[int(key.split("_")[0]),prob] for key,prob in scores],
+                        "cnn_scores":[[int(key.split("_")[0]),prob] for key,prob in cnn_scores]})
 
 
 def main():
@@ -97,6 +103,7 @@ def main():
         server.inference_lock = Lock()
         server.banknotes = BanknoteMatcher()
         server.predict = phone_predictor(ROOT/"results/course/user_phone/candidate.pt")
+        server.cnn_predict, _ = predictor(ROOT/"results/course/cnn/model.pt")
         print(f"http://{server.server_address[0]}:{server.server_port}",flush=True)
         if args.open_browser:
             webbrowser.open(f"http://127.0.0.1:{server.server_port}")
