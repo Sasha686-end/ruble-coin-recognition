@@ -7,11 +7,12 @@ import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from threading import Lock
-from PIL import Image
+from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 import torch
 from ml.model import ROOT
 from ml.phone_predict import phone_predictor
+from ml.banknote_predict import BanknoteMatcher, REFS
 
 register_heif_opener()
 
@@ -22,6 +23,8 @@ FILES = {"/": (STATIC/"index.html", "text/html; charset=utf-8"),
 for nominal in [1, 2, 5, 10]:
     img = next((ROOT/"images"/f"{nominal}_rub").glob(f"97_{nominal}R_R*.png"))
     FILES[f"/examples/{nominal}.png"] = img, "image/png"
+for nominal, year in [(100, 2022), (1000, 2025), (5000, 2023)]:
+    FILES[f"/examples/{nominal}.jpg"] = REFS / f"{nominal}_{year}_front.jpg", "image/jpeg"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -60,6 +63,17 @@ class Handler(BaseHTTPRequestHandler):
                 if img.format not in {"JPEG","PNG","WEBP","HEIF"}:
                     raise ValueError("Поддерживаются JPG, PNG, WebP и HEIC.")
                 with self.server.inference_lock:
+                    banknote = self.server.banknotes.predict(img)
+                    if banknote is not None:
+                        matches, nominal, _ = banknote
+                        shown = ImageOps.exif_transpose(img).convert("RGB")
+                        shown.thumbnail((640, 640))
+                        preview = io.BytesIO()
+                        shown.save(preview, format="JPEG", quality=85)
+                        self.json(200, {"kind":"banknote", "nominal":nominal,
+                                        "matches":matches, "clear":matches >= 40,
+                                        "preview":base64.b64encode(preview.getvalue()).decode("ascii")})
+                        return
                     scores, crop, found, clear = self.server.predict(img)
                 crop.thumbnail((320, 320))
                 preview = io.BytesIO()
@@ -67,7 +81,9 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError, Image.DecompressionBombError) as err:
             self.json(400, {"error":str(err) if isinstance(err, ValueError) else "Не удалось прочитать изображение."})
             return
-        self.json(200, {"found":found, "clear":clear, "preview":base64.b64encode(preview.getvalue()).decode("ascii"), "scores":[[int(key.split("_")[0]),prob] for key,prob in scores]})
+        self.json(200, {"kind":"coin", "found":found, "clear":clear,
+                        "preview":base64.b64encode(preview.getvalue()).decode("ascii"),
+                        "scores":[[int(key.split("_")[0]),prob] for key,prob in scores]})
 
 
 def main():
@@ -79,6 +95,7 @@ def main():
     torch.set_num_threads(2)
     with ThreadingHTTPServer((args.host,args.port),Handler) as server:
         server.inference_lock = Lock()
+        server.banknotes = BanknoteMatcher()
         server.predict = phone_predictor(ROOT/"results/course/user_phone/candidate.pt")
         print(f"http://{server.server_address[0]}:{server.server_port}",flush=True)
         if args.open_browser:

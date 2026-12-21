@@ -1,19 +1,20 @@
 const el = id => document.getElementById(id);
-const labels = {1:"1 рубль",2:"2 рубля",5:"5 рублей",10:"10 рублей"};
+const labels = {1:"1 рубль",2:"2 рубля",5:"5 рублей",10:"10 рублей",100:"100 рублей",1000:"1000 рублей",5000:"5000 рублей"};
+const samplePath = n => "/examples/" + n + (n >= 100 ? ".jpg" : ".png");
 let version = 0, objectURL;
 async function analyze(file, nominal) {
   const request = ++version;
   const sample = nominal !== undefined;
   el("answer").textContent = "…";
   el("scores").replaceChildren();
-  el("status").textContent = "Распознаём монету…";
+  el("status").textContent = "Распознаём изображение…";
   el("preview").hidden = true;
   el("filename").textContent = sample ? "Пример · " + labels[nominal] : file.name;
   for (const btn of el("examples").children) btn.setAttribute("aria-pressed", String(sample && btn.dataset.value === String(nominal)));
   try {
     let source;
     if (sample) {
-      source = "/examples/" + nominal + ".png";
+      source = samplePath(nominal);
       const response = await fetch(source);
       if (!response.ok) throw Error("Не удалось открыть пример.");
       file = await response.blob();
@@ -25,6 +26,18 @@ async function analyze(file, nominal) {
     if (!response.ok) throw Error(result.error || "Распознавание не удалось.");
     if (objectURL) URL.revokeObjectURL(objectURL);
     objectURL = sample ? null : URL.createObjectURL(file);
+    if (result.kind === "banknote") {
+      el("preview").src = "data:image/jpeg;base64," + result.preview;
+      el("preview").classList.remove("example");
+      el("preview").hidden = false;
+      el("method").textContent = "Сопоставление признаков";
+      el("scores-heading").hidden = true;
+      el("answer").textContent = (result.clear ? "" : "Возможно, ") + labels[result.nominal];
+      el("status").textContent = result.clear ? "Купюра сопоставлена с изображением Банка России. Это не проверка подлинности." : "Совпадение слабое. Попробуйте снять купюру целиком и чётко.";
+      return;
+    }
+    el("method").textContent = "ResNet-18";
+    el("scores-heading").hidden = false;
     el("preview").src = result.found ? "data:image/jpeg;base64," + result.preview : source || objectURL;
     el("preview").classList.toggle("example",sample);
     el("preview").hidden = false;
@@ -41,7 +54,7 @@ async function analyze(file, nominal) {
       score.textContent = probability.toLocaleString("ru-RU",{style:"percent",minimumFractionDigits:1,maximumFractionDigits:1});
       row.append(label,track,score); el("scores").append(row);
     }
-    el("status").textContent = !result.clear ? "Модель сомневается. Попробуйте снять цифру прямо сверху при рассеянном свете." : result.found ? "Монета найдена. На превью показан фрагмент для распознавания." : "";
+    el("status").textContent = !result.clear ? "Модель сомневается. Для монеты снимите сторону с цифрой прямо сверху; купюру снимите целиком." : result.found ? "Монета найдена. На превью показан фрагмент для распознавания." : "";
   } catch (error) {
     if (request === version) {
       el("answer").textContent = "—";
@@ -49,10 +62,10 @@ async function analyze(file, nominal) {
     }
   }
 }
-for (const n of [1,2,5,10]) {
+for (const n of [1,2,5,10,100,1000,5000]) {
   const b=document.createElement("button"), img=document.createElement("img");
-  img.alt=""; img.src="/examples/"+n+".png";
-  b.className="sample"; b.dataset.value=n; b.append(img,labels[n]); b.onclick=()=>analyze(null,n);
+  img.alt=""; img.src=samplePath(n);
+  b.className="sample" + (n >= 100 ? " banknote" : ""); b.dataset.value=n; b.append(img,labels[n]); b.onclick=()=>analyze(null,n);
   el("examples").append(b);
 }
 el("choose").onclick=()=>el("file").click();
